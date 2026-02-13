@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>MACD Dashboard</title>
+</head>
+<body>
+  <h2>Live MACD Dashboard</h2>
+  <table border="1" id="data-table">
+    <thead>
+      <tr>
+        <th>Time</th>
+        <th>Index MACD</th>
+        <th>ATM MACD</th>
+      </tr>
+    </thead>
+    <tbody></tbody>
+  </table>
+
+<script type="module">
+import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js/+esm'
+
+const supabase = createClient(
+  "https://jvabwupfeeajcjazfgbm.supabase.co",
+  "sb_publishable_lCsVbdse2uWvh4yQNgPhgg_JhDUqQ4T"
+)
+
+async function loadData() {
+  const { data } = await supabase
+    .from("option_macd_data")
+    .select("*")
+    .order("created_at", { ascending: false })
+    .limit(20)
+
+  const tbody = document.querySelector("#data-table tbody")
+  tbody.innerHTML = ""
+
+  data.forEach(row => {
+    const tr = document.createElement("tr")
+
+    const indexMacd = parseFloat(row.index_macd)
+    const atmMacd = parseFloat(row.atm_macd)
+
+    tr.innerHTML = `
+      <td>${row.created_at}</td>
+      <td>${indexMacd}</td>
+      <td class="atm">${atmMacd}</td>
+    `
+
+    if(indexMacd > atmMacd){
+      tr.querySelector(".atm").style.backgroundColor = "green"
+    }
+
+    tbody.appendChild(tr)
+  })
+}
+
+loadData()
+
+supabase
+  .channel('realtime')
+  .on('postgres_changes',
+      { event: 'INSERT', schema: 'public', table: 'option_macd_data' },
+      payload => {
+        loadData()
+      }
+  )
+  .subscribe()
+
+</script>
+</body>
+</html>

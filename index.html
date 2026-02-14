@@ -1,38 +1,58 @@
 <!DOCTYPE html>
 <html>
 <head>
-  <title>MACD Dashboard</title>
+  <title>Live MACD Dashboard</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
-  <h2>Simple Data Test</h2>
-  <pre id="output"></pre>
 
-<script type="module">
-import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js/+esm'
+<h2>Live MACD Dashboard</h2>
 
-const supabase = createClient(
+<table border="1" id="dataTable">
+  <thead>
+    <tr>
+      <th>Time</th>
+      <th>Index MACD</th>
+      <th>ATM Call MACD</th>
+      <th>ATM Put MACD</th>
+    </tr>
+  </thead>
+  <tbody></tbody>
+</table>
+
+<script>
+const supabase = supabase.createClient(
   "https://jvabwupfeeajcjazfgbm.supabase.co",
   "sb_publishable_lCsVbdse2uWvh4yQNgPhgg_JhDUqQ4T"
-)
+);
 
 async function loadData() {
   const { data, error } = await supabase
-    .from("option_macd_data")
+    .from("macd")
     .select("*")
-    .limit(5)
+    .order("id", { ascending: false })
+    .limit(10);
 
-  document.getElementById("output").innerText =
-    JSON.stringify(data, null, 2)
+  const tbody = document.querySelector("#dataTable tbody");
+  tbody.innerHTML = "";
 
-  if(error){
-    document.getElementById("output").innerText =
-      JSON.stringify(error, null, 2)
-  }
+  data.forEach(row => {
+    const tr = document.createElement("tr");
+
+    tr.innerHTML = `
+      <td>${row.candle_time}</td>
+      <td>${row.index_macd}</td>
+      <td>${row.atm_call_macd}</td>
+      <td>${row.atm_put_macd}</td>
+    `;
+
+    tbody.appendChild(tr);
+  });
 }
 
-loadData()
+loadData();
+setInterval(loadData, 5000); // 5 sec auto refresh
 </script>
 
 </body>
 </html>
-
